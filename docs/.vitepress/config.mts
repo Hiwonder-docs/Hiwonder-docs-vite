@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vitepress'
+import { defineConfig } from 'vitepress'
 import fs from 'node:fs'
 import path from 'node:path'
 import { getSidebar } from './autoSidebar.mts'
@@ -342,16 +342,10 @@ function readImageDimensions(imagePath: string) {
 
   try {
     const buffer = fs.readFileSync(imagePath)
-    const ext = path.extname(imagePath).toLowerCase()
-    if (ext === '.png') {
-      dimensions = readPngDimensions(buffer)
-    } else if (ext === '.jpg' || ext === '.jpeg') {
-      dimensions = readJpegDimensions(buffer)
-    } else if (ext === '.gif') {
-      dimensions = readGifDimensions(buffer)
-    } else if (ext === '.webp') {
-      dimensions = readWebpDimensions(buffer)
-    }
+    // Some documentation images have a .png extension but contain JPEG data.
+    // Read the signature so those images also reserve space before loading.
+    dimensions = readPngDimensions(buffer) || readJpegDimensions(buffer) ||
+      readGifDimensions(buffer) || readWebpDimensions(buffer)
   } catch {
     dimensions = null
   }
@@ -381,8 +375,10 @@ function resolveLocalImagePath(markdownId: string, src: string) {
 }
 
 function addImageDimensionsToTag(tag: string, markdownId: string) {
+  // Legacy tags sometimes omit the space between src and style/size attributes.
+  tag = tag.replace(/(["'])(?=(?:style|width|height)\s*=)/gi, '$1 ')
   if (hasAttribute(tag, 'width') && hasAttribute(tag, 'height')) {
-    return tag
+    return addImageAspectRatioToTag(tag)
   }
 
   const src = getHtmlAttribute(tag, 'src') || getHtmlAttribute(tag, 'data-lazy-src')
@@ -417,7 +413,27 @@ function addImageDimensionsToTag(tag: string, markdownId: string) {
     preparedTag = preparedTag.replace('<img', `<img height="${height}"`)
   }
 
-  return preparedTag
+  return addImageAspectRatioToTag(preparedTag)
+}
+
+function addImageAspectRatioToTag(tag: string) {
+  const width = getNumericHtmlAttribute(tag, 'width')
+  const height = getNumericHtmlAttribute(tag, 'height')
+  const style = getHtmlAttribute(tag, 'style')
+  if (!width || !height || /(?:^|;)\s*aspect-ratio\s*:/i.test(style)) {
+    return tag
+  }
+
+  // The SVG placeholder has its own 16:9 intrinsic ratio. Reserve the real
+  // image's ratio in the initial HTML, before hydration or anchor scrolling.
+  const aspectRatio = `aspect-ratio: ${width} / ${height};`
+  const stylePattern = /\sstyle\s*=\s*(["'])(.*?)\1/i
+  if (stylePattern.test(tag)) {
+    return tag.replace(stylePattern, (_match, quote, value) =>
+      ` style=${quote}${value}; ${aspectRatio}${quote}`
+    )
+  }
+  return tag.replace('<img', `<img style="${aspectRatio}"`)
 }
 
 function reserveLocalImageDimensions() {
@@ -665,6 +681,12 @@ export default defineConfig({
     config: (md) => {
       md.use(docModuleBlockPlugin)
       md.use(mathjax3)
+      const renderImage = md.renderer.rules.image!
+      md.renderer.rules.image = (tokens, index, options, env, renderer) => {
+        const tag = renderImage(tokens, index, options, env, renderer)
+        const markdownPath = env.realPath || env.path
+        return markdownPath ? addImageDimensionsToTag(tag, markdownPath) : tag
+      }
     }
   },
   themeConfig: {
