@@ -31,10 +31,9 @@ npm run docs:dev
 
 ```bash
 npm run docs:build
-npm run docs:stage-main
 ```
 
-The staged static files are generated in:
+The build command also updates the staged static files used for deployment in:
 
 ```text
 projects/Hiwonder-docs/en/latest/

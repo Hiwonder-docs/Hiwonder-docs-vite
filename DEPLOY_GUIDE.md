@@ -19,8 +19,10 @@ Nginx 负责把 `wiki.hiwonder.com` 的根路径内部反代到这份产物，�
 ```bash
 npm ci
 npm run docs:build
-npm run docs:stage-main
 ```
+
+`docs:build` 会自动同步 `projects/Hiwonder-docs/en/latest/`，部署时需要包含这个目录的更新。
+只更新 Markdown 或 `docs/.vitepress/dist/` 不会更新线上实际使用的静态页面。
 
 构建完成后确认：
 
