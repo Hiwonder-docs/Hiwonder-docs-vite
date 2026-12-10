@@ -8,11 +8,17 @@ Production URL:
 https://wiki.hiwonder.com/
 ```
 
-The site is built with VitePress `base: '/'`, so sidebar links use root anchors such as:
+The site is built with VitePress `base: '/'`. Each top-level product category has
+its own Markdown page under `docs/docs/`, in the order of the numbered filenames.
+Sidebar links open the category page and its section, for example:
 
 ```text
-https://wiki.hiwonder.com/#raspberry-pi
+https://wiki.hiwonder.com/docs/3_Raspberry_Pi.html#robotics
 ```
+
+The homepage opens the first category. Legacy homepage anchors such as
+`/#raspberry-pi` redirect to the matching category page. Page prefetching is
+disabled so opening a category does not preload the other category pages.
 
 ## Local Development
 

@@ -30,7 +30,11 @@ onMounted(() => {
     return
   }
 
-  const encodedTarget = normalizedRedirectTarget.value
+  const legacyAnchor = window.location.hash.slice(1)
+  const legacyTarget = frontmatter.value.redirectAnchors?.[legacyAnchor]
+  const encodedTarget = typeof legacyTarget === 'string'
+    ? withBase(legacyTarget)
+    : normalizedRedirectTarget.value
   const current = window.location.pathname + window.location.search + window.location.hash
   if (isSameTarget(current, encodedTarget)) {
     return

@@ -658,6 +658,9 @@ export default defineConfig({
   base: docsBase,
   title: 'Hiwonder Docs',
   description: 'Hiwonder documentation portal',
+  router: {
+    prefetchLinks: false
+  },
   head: [['link', { rel: 'icon', href: `${docsBase}favicon.ico` }]],
   ignoreDeadLinks: true,
   transformHtml(code) {
@@ -729,7 +732,7 @@ export default defineConfig({
       }
     },
     nav: [
-      { text: 'Home', link: 'https://wiki.hiwonder.com/', target: '_self' },
+      { text: 'Home', link: '/', target: '_self' },
     ],
     sidebar: getSidebar()
   }

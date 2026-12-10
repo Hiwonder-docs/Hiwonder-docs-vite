@@ -26,7 +26,8 @@ npm run docs:stage-main
 
 - `projects/Hiwonder-docs/en/latest/index.html` 存在
 - HTML 中资源路径为 `/assets/...`
-- 侧边栏链接为 `/#raspberry-pi` 这类根路径锚点
+- `projects/Hiwonder-docs/en/latest/docs/` 下有 7 个分类 HTML 页面
+- 侧边栏链接为 `/docs/3_Raspberry_Pi.html#robotics` 这类分类页面地址
 
 ## GitHub Pages 配置
 
@@ -71,6 +72,13 @@ location = /docs/index.html {
 
 location = /docs/ {
     return 301 /;
+}
+
+# Product category pages (required for the split Markdown pages)
+location ^~ /docs/ {
+    proxy_pass https://hiwonder-docs.github.io/Hiwonder-docs-vite/projects/Hiwonder-docs/en/latest/docs/;
+    proxy_set_header Host hiwonder-docs.github.io;
+    proxy_ssl_server_name on;
 }
 
 # Hiwonder Docs portal assets
@@ -129,8 +137,11 @@ nginx -t
 https://wiki.hiwonder.com/
 ```
 
-应直接显示文档门户首页。点击侧边栏后，地址应变成类似：
+首页应跳转到第一个分类。点击侧边栏后，应只显示所选分类，地址应变成类似：
 
 ```text
-https://wiki.hiwonder.com/#raspberry-pi
+https://wiki.hiwonder.com/docs/3_Raspberry_Pi.html
 ```
+
+旧的 `/#raspberry-pi` 等首页锚点会跳转到对应分类。已有站点上线此次拆分时，
+需要补上上面的 `/docs/` 反向代理规则，才能直接访问和刷新分类页面。
